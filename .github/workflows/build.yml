@@ -22,10 +22,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 34
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Ensure Android SDK 34
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$SDK/platforms/android-34" ]; then
+            yes | "$SDKMANAGER" "platforms;android-34"
+          fi
+          if [ ! -d "$SDK/build-tools/34.0.0" ]; then
+            yes | "$SDKMANAGER" "build-tools;34.0.0"
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
 
