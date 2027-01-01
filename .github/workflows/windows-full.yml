@@ -1,0 +1,128 @@
+name: Build Windows Full (MinerU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing GitHub Release tag to attach the full ZIP (e.g. v3.6)'
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      release_tag:
+        description: 'Existing GitHub Release tag to attach the full ZIP'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  MINERU_VERSION: '4.5.7'
+  EMBED_PY_VERSION: '3.12.10'
+
+jobs:
+  windows-full:
+    name: Windows x64 Full Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Cache MinerU models
+        uses: actions/cache@v4
+        with:
+          path: .cache/mineru-home
+          key: mineru-models-${{ env.MINERU_VERSION }}-standard-v1
+
+      - name: Build Windows executable
+        working-directory: MarginNoteWindows
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o "$RUNNER_TEMP/MarginNote.exe" .
+
+      - name: Assemble embedded Python and win_amd64 packages
+        run: |
+          set -euo pipefail
+          RT="$RUNNER_TEMP/mineru-runtime"
+          rm -rf "$RT"
+          mkdir -p "$RT/python/Lib/site-packages" "$RT/home"
+
+          curl -fsSL "https://www.python.org/ftp/python/${EMBED_PY_VERSION}/python-${EMBED_PY_VERSION}-embed-amd64.zip" -o "$RUNNER_TEMP/py.zip"
+          unzip -q "$RUNNER_TEMP/py.zip" -d "$RT/python"
+          printf 'python312.zip\n.\nLib\\site-packages\nimport site\n' > "$RT/python/python312._pth"
+
+          uv pip install --target "$RT/python/Lib/site-packages" \
+            --python-version 3.12 --python-platform windows \
+            -r MarginNoteWindows/mineru-requirements.txt
+
+          # VC++ runtime required by mineru_llama_cpp / pyclipper on machines without VC redist
+          DLL="$(find "$RT/python/Lib/site-packages/onnx.libs" -maxdepth 1 -name 'msvcp140-*.dll' 2>/dev/null | head -n 1 || true)"
+          if [ -n "$DLL" ]; then cp "$DLL" "$RT/python/msvcp140.dll"; fi
+
+          printf 'model:\n  source: local\n  small_backend: onnx\n  onnx_device: auto\n  vlm:\n    engine: llama-cpp\n' > "$RT/home/config.yaml"
+
+          printf '%s\n' \
+            '"""MarginNote 内置 MinerU 运行时入口（等价于 mineru-kit 控制台命令）。"""' \
+            'import sys' \
+            '' \
+            'from mineru.kit.main import main' \
+            '' \
+            'if __name__ == "__main__":' \
+            '    sys.argv[0] = "mineru-kit"' \
+            '    sys.exit(main())' > "$RT/mineru_kit.py"
+
+          du -sh "$RT/python"
+
+      - name: Download basic + standard models
+        env:
+          MINERU_HOME: ${{ github.workspace }}/.cache/mineru-home
+          MINERU_MODEL_SOURCE: huggingface
+        run: |
+          set -euo pipefail
+          MODELS="$MINERU_HOME/models"
+          if [ ! -d "$MODELS/MinerU-4.5_models_onnx" ] || [ ! -d "$MODELS/MinerU2.5-Pro-2605-1.2B-GGUF" ]; then
+            uv venv --python 3.12 "$RUNNER_TEMP/model-venv"
+            uv pip install --python "$RUNNER_TEMP/model-venv/bin/python" "mineru==${MINERU_VERSION}"
+            "$RUNNER_TEMP/model-venv/bin/mineru-kit" models download --tier standard --source huggingface
+          fi
+          mkdir -p "$RUNNER_TEMP/mineru-runtime/home/models"
+          cp -a "$MODELS/." "$RUNNER_TEMP/mineru-runtime/home/models/"
+          du -sh "$RUNNER_TEMP/mineru-runtime/home/models"
+
+      - name: Package full bundle
+        run: |
+          set -euo pipefail
+          PKG="$RUNNER_TEMP/pkg/MarginNote"
+          rm -rf "$RUNNER_TEMP/pkg"
+          mkdir -p "$PKG"
+          cp "$RUNNER_TEMP/MarginNote.exe" "$PKG/"
+          cp "MarginNoteWindows/dist/使用说明.txt" "$PKG/"
+          cp -a "$RUNNER_TEMP/mineru-runtime" "$PKG/"
+          TAG="${{ inputs.release_tag }}"
+          VERSION="${TAG#v}"
+          ZIP="$RUNNER_TEMP/MarginNote-${VERSION}-windows-x64-full.zip"
+          (cd "$RUNNER_TEMP/pkg" && zip -q -1 -r "$ZIP" MarginNote)
+          BYTES=$(stat -c %s "$ZIP")
+          echo "ZIP=$ZIP BYTES=$BYTES"
+          if [ "$BYTES" -ge 2147483648 ]; then
+            echo "::error::Full ZIP exceeds GitHub Release 2 GiB asset limit; split the archive or host runtime externally." >&2
+            exit 1
+          fi
+          echo "ZIP_PATH=$ZIP" >> "$GITHUB_ENV"
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "${{ inputs.release_tag }}" >/dev/null
+          gh release upload "${{ inputs.release_tag }}" "$ZIP_PATH" --clobber
