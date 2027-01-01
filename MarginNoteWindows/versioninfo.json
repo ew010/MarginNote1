@@ -1,0 +1,24 @@
+{
+  "FixedFileInfo": {
+    "FileVersion": {"Major": 3, "Minor": 6, "Patch": 0, "Build": 0},
+    "ProductVersion": {"Major": 3, "Minor": 6, "Patch": 0, "Build": 0},
+    "FileFlagsMask": "3f",
+    "FileFlags": "00",
+    "FileOS": "040004",
+    "FileType": "01",
+    "FileSubType": "00"
+  },
+  "StringFileInfo": {
+    "CompanyName": "MarginNote Lite",
+    "FileDescription": "MarginNote Desktop - 本地离线 PDF 阅读 / 摘录 / 脑图 / OCR",
+    "FileVersion": "3.6.0",
+    "InternalName": "MarginNote",
+    "LegalCopyright": "MarginNote Lite",
+    "OriginalFilename": "MarginNote.exe",
+    "ProductName": "MarginNote Desktop",
+    "ProductVersion": "3.6.0"
+  },
+  "VarFileInfo": {
+    "Translation": {"LangID": "0804", "CharsetID": "04B0"}
+  }
+}

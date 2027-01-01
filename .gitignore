@@ -1,0 +1,22 @@
+# Local build outputs and packaged binaries
+*.apk
+*.zip
+*.dmg
+*.ipa
+*.exe
+*.app/
+.codebuddy/
+
+# Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Desktop
+MarginNoteWindows/dist/MarginNote.exe
+MarginNoteWindows/dist/MarginNote.app/
+MarginNoteWindows/dist/.build-*

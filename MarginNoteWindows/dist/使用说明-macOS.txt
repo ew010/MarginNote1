@@ -1,0 +1,94 @@
+MarginNote Desktop v3.6（macOS 通用版：Apple 芯片 + Intel）
+
+【安装与首次打开】
+1. 把 MarginNote.app 拖到「应用程序」文件夹（也可以直接在下载目录里用）。
+2. 本应用未做 Apple 公证与签名，首次打开请在 Finder 里右键（或按住 Control 点按）
+   MarginNote.app →「打开」→ 再点一次「打开」。若提示“已损坏，无法打开”或
+   “无法验证开发者”，请打开「终端」执行：
+       xattr -dr com.apple.quarantine /Applications/MarginNote.app
+   然后再次双击即可。也可以临时在「系统设置 → 隐私与安全性」里点「仍要打开」。
+   每次更新版本后需要重新确认一次。
+3. 首次打开会直接进入「书架」，点「导入 PDF」会弹出系统文件选择框，可一次选择多个 PDF。
+   只登记原文件路径，不复制 PDF 副本；原文件被移动、重命名或删除后，该书会打不开。
+   如系统弹窗询问是否允许「osascript」或「MarginNote」控制/访问，请点「好」，
+   因为文件选择框是通过系统自带的 osascript 弹出的。
+
+【怎么用】
+- 书架：目录分类、重命名、移动到目录、删除；每本书的摘录、脑图、涂鸦和上次阅读页
+  独立保存、打开即恢复，编辑后自动保存。书架列表只显示文件名，长文件名会完整换行显示。
+- 阅读：圈选摘录、涂鸦、橡皮擦、浏览模式、缩放（Command+滚轮 / 双指）、跳页；
+  导出摘录 HTML、导出 / 导入 JSON、导出脑图 PDF。
+  数字版 PDF 转 Markdown：点右上角“⋯（三个点）→ PDF 转 Markdown”，纯本地解析当前 PDF 文字层并生成同名 .md 文件（自动保存到下载目录），弹窗内可预览、再次保存或复制。支持标题分级、双栏阅读顺序、列表、表格、代码块、页眉页脚剔除与跨行断句合并，跨页 / 跨栏的句子与段落自动续接（不会在页边界或栏边界被切断），按实际行距自适应判断段间距，右栏短行也能正确归栏（参考 docling 的数字 PDF 解析思路，不联网、不上传）；扫描版 PDF 无文字层会提示不适用。
+  桌面端可选 MinerU 高精度解析（macOS 版未内置运行时，需本机安装 MinerU，Python 3.11+）：uv venv .venv --python 3.12 → source .venv/bin/activate → uv pip install -U "mineru>=4.0,<5"（或 python -m pip install -U "mineru>=4.0,<5"，国内可加 -i https://mirrors.aliyun.com/pypi/simple；首次运行会自动下载约 2–3 GB 模型）。安装后点右上角“⋯ → MinerU 高精度设置”，填写 mineru-kit 完整路径或 .venv/bin 目录（可留空在 PATH 中查找），选择档位（auto / flash / basic / standard / advanced）和超时；转换弹窗顶部勾选“MinerU 高精度解析”后优先调用 MinerU（版面分析、阅读顺序、公式转 LaTeX、复杂表格、扫描件 OCR），解析失败或未勾选自动回退内置引擎。
+- 脑图：文字 + 多图混排节点，支持一次插入多张图片，节点拖拽 / 折叠 / 断开连线 / 删除。
+- OCR：内置 PaddleOCR（PP-OCRv4），完全离线，圈选后一键转文字（右上角“自动 OCR”可自动转）。
+  数字 PDF 的圈选摘录 / 自动 OCR 会优先从 PDF 文字层取原文（零错字、无需识别）；截图翻译不读取文字层，圈选只截图，进入翻译弹窗后再用 PaddleOCR 识别截图文字。
+- 截图翻译：点“截图翻译”后在 PDF 上框选区域，圈选阶段只截取选区图像，不提取 PDF 文字层，也不再显示“正在提取选区文字…”提示；进入翻译弹窗后用内置离线 PaddleOCR 识别截图文字，再调用谷歌文本翻译：
+  提取文字时会把同一段里被 PDF 折成多行的句子自动拼回整句（中文之间不插空格、英文补空格、英文行尾断词去掉连字符），只在段落边界（空行、段首缩进、句末且上一行未排满）保留换行，翻译和摘录都更通顺。
+  （translate.googleapis.com）；目标语言固定为中文；翻译成功后弹窗只显示译文，左上角有「显示原文」（显示时只展示原文，再次点击恢复译文）和「复制」（复制当前显示内容：原文或译文，复制后短暂显示“已复制”），右上角是关闭按钮（失败时才显示原文、错误与重试等按钮）。
+  国内直连 translate.googleapis.com 通常会超时：程序会自动识别 macOS 系统代理（scutil --proxy）、环境变量与本机常见代理端口（7890 / 1080 / 10809 等）；
+  弹窗内已不提供代理设置项，直接开启系统 VPN/代理即可生效。
+- 谷歌文本翻译不可用时，弹窗会提示检查网络，也可点“保存截图”把截图存到下载目录，再粘贴到浏览器版谷歌翻译或其它翻译工具。
+- 国内翻译（百度 / 有道，不需要代理或 VPN）：点右上角“⋯（三个点）→ 翻译服务设置”，引擎改为“百度翻译”或“有道翻译”，
+  填写对应密钥后点“保存并翻译”即可。流程为圈选截图 → 翻译弹窗内用本地离线 PaddleOCR 识别截图文字 → 直连国内翻译接口返回译文：
+    · 百度翻译：fanyi-api.baidu.com 注册 → 管理控制台 → 我的服务 → 开通“通用文本翻译”，复制 APP ID 和密钥
+      （个人认证每月 5 万字符免费）；
+    · 有道智云：ai.youdao.com → 文本翻译 → 创建应用，复制应用 ID 和应用密钥（新用户有体验额度）。
+  填好后可点“测试翻译”看是否成功；密钥只保存在本机数据目录的 translate_engine.json 中。
+- 更多翻译服务（对齐开源项目 read-frog 的翻译方式，统一在右上角“⋯ → 翻译服务设置”里切换）：
+    · 微软翻译（Microsoft Translator）：免费、无需 API Key，选中即用；
+    · DeepL：填写 DeepL API Key（Free Key 以 :fx 结尾自动走 api-free.deepl.com）；
+    · DeepLX：填写公共或自建 DeepLX 接口地址（支持 {{apiKey}} 占位符）；
+    · AI 大模型翻译：任何 OpenAI 兼容的 /chat/completions 接口均可接入，内置预设包括 OpenAI、DeepSeek、Google Gemini、Anthropic Claude、xAI Grok、OpenRouter、硅基流动、Groq、Mistral AI、DeepInfra、Together AI、Perplexity、MiniMax、Moonshot（Kimi）、阿里百炼（通义千问）、火山方舟（豆包）、Ollama 本地模型，选中预设会自动填好 Base URL 与示例模型，填入 API Key 后即可使用。
+  填好后可先点“测试翻译”验证，再点“保存并翻译”。
+- 导出：导出文件直接写入数据目录的 exports 文件夹，界面右下角会提示完整路径。
+
+【窗口说明】
+- MarginNote 会优先用已安装的 Google Chrome、Microsoft Edge、Chromium 或 Brave 的
+  --app 模式打开一个独立窗口（无地址栏、无标签页），并使用独立的浏览器配置目录
+  （数据目录里的 browser/），不影响你日常使用的浏览器。
+- 如果这些浏览器都没有，则用系统默认浏览器（Safari）打开页面；此时关闭标签页后
+  本地服务最多空闲 30 分钟会自动退出。
+- 关闭窗口后程序会在几秒内自动退出，并结束它自己启动的那个独立浏览器实例；
+  Dock 上的 MarginNote 图标随后消失。再次打开会回到同一个书架。
+
+【数据保存在哪里】
+默认目录：~/Library/Application Support/MarginNote/
+（在 Finder 中按 Command+Shift+G，粘贴 ~/Library/Application Support/MarginNote 回车即可打开）
+  library.json    书架信息（目录、书籍列表、阅读进度、原 PDF 路径 source）
+  data/           每本书的摘录 / 脑图 / 涂鸦数据（一本书一个 JSON）
+  exports/        导出的 HTML / JSON / PDF
+  books/          仅旧版本复制进来的 PDF 副本（兼容读取；新导入不再写入）
+  browser/        独立浏览器窗口的缓存目录（可随时删除）
+  margin-note.log 启动 / 导入 / 导出 / 退出日志
+
+便携模式：把 MarginNote.app 放在 U 盘等目录，在 MarginNote.app 旁边（同一层文件夹）
+新建一个空白文件 portable.txt，数据会保存到 MarginNote.app 所在目录的 data/ 文件夹。
+
+注意：书架上保存的是原 PDF 的路径引用，不复制文件。请勿在导入后移动或删除原 PDF，
+否则打开该书时会提示“找不到原 PDF 文件（可能已被移动或删除）”；把原文件放回原路径即可恢复。
+删除书架里的书只会删除摘录 / 脑图数据，不会删除你的 PDF；旧版本留下的 books/ 副本会在删除时一并清理。
+
+【运行要求】
+- macOS 11 (Big Sur) 及以上；Apple 芯片（arm64）与 Intel（x86_64）通用
+- 已安装 Google Chrome / Microsoft Edge / Chromium / Brave 之一（推荐，体验最好）；
+  没有时退回系统默认浏览器 Safari（功能可用，退出逻辑会变为空闲 30 分钟退出）
+- 无需安装 .NET / Python / Node 等任何运行时；程序完全离线，仅监听本机 127.0.0.1
+
+【命令行参数】（在「终端」里使用完整路径）
+  /Applications/MarginNote.app/Contents/MacOS/MarginNote --portable
+  /Applications/MarginNote.app/Contents/MacOS/MarginNote --data <目录>
+  /Applications/MarginNote.app/Contents/MacOS/MarginNote --port <端口>
+  /Applications/MarginNote.app/Contents/MacOS/MarginNote --serve
+  /Applications/MarginNote.app/Contents/MacOS/MarginNote "/Users/你/书/xx.pdf"
+  open -a MarginNote --args "/Users/你/书/xx.pdf"    # 登记并打开指定 PDF
+
+【常见问题】
+- 双击提示“无法验证开发者 / 已损坏”：按上面第 2 步右键打开，或执行 xattr 命令。
+- 双击没反应或提示无法启动窗口：确认已安装 Chrome 或 Edge，或设置环境变量
+  MN_BROWSER 指向浏览器可执行文件路径（例如
+  /Applications/Google Chrome.app/Contents/MacOS/Google Chrome）。
+- 导入时没有弹出文件选择框：请确认系统没有阻止 osascript；也可以稍后重试，
+  或把 PDF 用命令行方式登记打开。
+- 升级新版 MarginNote.app 不会丢数据：书库在 ~/Library/Application Support/MarginNote，
+  与 app 放哪里无关。
